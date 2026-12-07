@@ -50,26 +50,7 @@ class DesignerToolWindowFactory : ToolWindowFactory, DumbAware {
         val content = ContentFactory.getInstance().createContent(panel, "", false)
         toolWindow.contentManager.addContent(content)
         val service = WpfDesignerService.getInstance(project)
-        service.view = panel
-        Disposer.register(content) { if (service.view === panel) service.view = null }
-
-        project.messageBus.connect(content).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, object : FileEditorManagerListener {
-            override fun selectionChanged(event: FileEditorManagerEvent) {
-                event.newFile?.let(service::show)
-            }
-        })
-        EditorFactory.getInstance().eventMulticaster.addCaretListener(object : com.intellij.openapi.editor.event.CaretListener {
-            override fun caretPositionChanged(event: com.intellij.openapi.editor.event.CaretEvent) {
-                val file = FileDocumentManager.getInstance().getFile(event.editor.document) ?: return
-                if (file == service.currentFile) panel.caretMoved(event.newPosition.line + 1, event.newPosition.column + 1)
-            }
-        }, content)
-        EditorFactory.getInstance().eventMulticaster.addDocumentListener(object : DocumentListener {
-            override fun documentChanged(event: DocumentEvent) {
-                val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
-                if (file == service.currentFile || file.name.equals("App.xaml", true)) service.currentFile?.let(service::show)
-            }
-        }, content)
+        service.attach(panel, content)
         FileEditorManager.getInstance(project).selectedFiles.firstOrNull()?.let(service::show)
             ?: panel.showMessage("Open a .xaml file of a WPF project to see it here.")
     }

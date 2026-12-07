@@ -5,7 +5,7 @@ A JetBrains Rider plugin for writing WPF apps on macOS without a VM:
 - **Run and debug on Mac** through [LibreWPF](https://github.com/wieslawsoltes/librewpf), without changing your `.csproj`
 - **Visual designer** next to the XAML: live preview, click to select, property editing, toolbox, drag and resize, Grid rows/columns, event handlers
 
-Status: 0.1.0, all milestones of [PLAN.md](PLAN.md) built and tested headlessly on macOS 27 / Apple M4 Pro.
+Status: 0.1.1, all milestones of [PLAN.md](PLAN.md) built and tested headlessly on macOS 27 / Apple M4 Pro.
 The parts only a person can judge are listed in [docs/playtest-checklist.md](docs/playtest-checklist.md).
 
 ## Requirements
@@ -17,7 +17,7 @@ The parts only a person can judge are listed in [docs/playtest-checklist.md](doc
 
 ## Install
 
-1. Get `rider-wpf-mac-0.1.0.zip`: build it with `./check.sh` (or `cd plugin && ./gradlew buildPlugin`); it lands in `plugin/build/distributions/`.
+1. Get `rider-wpf-mac-0.1.1.zip`: build it with `./check.sh` (or `cd plugin && ./gradlew buildPlugin`); it lands in `plugin/build/distributions/`.
 2. In Rider: **Settings → Plugins → ⚙ → Install Plugin from Disk…**, choose the zip, restart Rider.
 
 The zip contains the plugin, the `wpfmac` build tool and the designer host (a LibreWPF app). Nothing else is installed.

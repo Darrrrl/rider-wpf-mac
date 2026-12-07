@@ -4,7 +4,7 @@
 # Usage: tools/sandbox-install.sh [path/to/rider-wpf-mac.zip]   (RIDER_APP overrides /Applications/Rider.app)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ZIP=${1:-plugin/build/distributions/rider-wpf-mac-0.1.0.zip}
+ZIP=${1:-$(ls -t plugin/build/distributions/rider-wpf-mac-*.zip | head -1)}
 RIDER_APP=${RIDER_APP:-/Applications/Rider.app}
 SANDBOX=$(mktemp -d -t rider-wpf-mac-sandbox)
 PLUGINS="$SANDBOX/plugins"
@@ -26,7 +26,7 @@ trap cleanup EXIT
 
 echo "== install $ZIP into $PLUGINS"
 unzip -q "$ZIP" -d "$PLUGINS"
-test -f "$PLUGINS/rider-wpf-mac/lib/rider-wpf-mac-0.1.0.jar"
+ls "$PLUGINS"/rider-wpf-mac/lib/rider-wpf-mac-*.jar >/dev/null
 
 cat > "$SANDBOX/idea.properties" <<PROPS
 idea.config.path=$SANDBOX/config
@@ -48,7 +48,7 @@ for _ in $(seq 1 120); do
 done
 sleep 10 # let extensions initialize so their errors reach the log
 grep -m1 "Loaded custom plugins" "$LOG/idea.log" | tee "$SANDBOX/loaded.txt"
-grep -q "WPF on Mac (0.1.0)" "$SANDBOX/loaded.txt" || { echo "FAIL: plugin not loaded"; tail -50 "$LOG/idea.log"; exit 1; }
+grep -q "WPF on Mac (0\.1\.1)" "$SANDBOX/loaded.txt" || { echo "FAIL: plugin not loaded"; tail -50 "$LOG/idea.log"; exit 1; }
 if grep -E "ERROR|PluginException" "$LOG/idea.log" | grep -i -E "riderwpfmac|WPF on Mac"; then
   echo "FAIL: plugin errors in idea.log"; exit 1
 fi

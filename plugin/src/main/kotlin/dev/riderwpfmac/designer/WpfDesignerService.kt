@@ -51,6 +51,38 @@ class WpfDesignerService(private val project: Project) : Disposable {
         private set
     var designSize: Pair<Int, Int>? = null
 
+    private var listening = false
+
+    /**
+     * Makes [panel] the view that receives results (the tool window or a "WPF Designer" editor tab; the last one shown
+     * wins) and starts following editor selection, edits and the caret, once per project.
+     */
+    fun attach(panel: DesignerPanel, disposable: com.intellij.openapi.Disposable) {
+        view = panel
+        com.intellij.openapi.util.Disposer.register(disposable) { if (view === panel) view = null }
+        if (listening) return
+        listening = true
+        project.messageBus.connect(this).subscribe(com.intellij.openapi.fileEditor.FileEditorManagerListener.FILE_EDITOR_MANAGER,
+            object : com.intellij.openapi.fileEditor.FileEditorManagerListener {
+                override fun selectionChanged(event: com.intellij.openapi.fileEditor.FileEditorManagerEvent) {
+                    event.newFile?.let(::show)
+                }
+            })
+        val multicaster = com.intellij.openapi.editor.EditorFactory.getInstance().eventMulticaster
+        multicaster.addDocumentListener(object : com.intellij.openapi.editor.event.DocumentListener {
+            override fun documentChanged(event: com.intellij.openapi.editor.event.DocumentEvent) {
+                val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
+                if (file == currentFile || file.name.equals("App.xaml", true)) currentFile?.let(::show)
+            }
+        }, this)
+        multicaster.addCaretListener(object : com.intellij.openapi.editor.event.CaretListener {
+            override fun caretPositionChanged(event: com.intellij.openapi.editor.event.CaretEvent) {
+                val file = FileDocumentManager.getInstance().getFile(event.editor.document) ?: return
+                if (file == currentFile) (view as? DesignerPanel)?.caretMoved(event.newPosition.line + 1, event.newPosition.column + 1)
+            }
+        }, this)
+    }
+
     /** Called on the EDT when a file is selected or edited. */
     fun show(file: VirtualFile) {
         if (file.extension?.lowercase() != "xaml" || !file.isInLocalFileSystem) return

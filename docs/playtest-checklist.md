@@ -8,7 +8,7 @@ Automated beforehand (no need to repeat): `./check.sh` (all tests, Plugin Verifi
 
 ## Setup
 
-- [ ] Install `plugin/build/distributions/rider-wpf-mac-0.1.0.zip` via Settings → Plugins → ⚙ → Install Plugin from Disk, restart Rider. "WPF on Mac" is listed as installed and enabled.
+- [ ] Install `plugin/build/distributions/rider-wpf-mac-0.1.1.zip` via Settings → Plugins → ⚙ → Install Plugin from Disk, restart Rider. "WPF on Mac" is listed as installed and enabled.
 - [ ] Open `samples/` (or any folder with a WPF project) in Rider.
 - [ ] Your own WPF project (one that was never built with LibreWPF): run it with *WPF on Mac*; note anything that looks different from Windows in "Notes" below.
 
@@ -75,3 +75,7 @@ Automated beforehand (no need to repeat): `./check.sh` (all tests, Plugin Verifi
 ## Notes
 
 _Write anything unexpected here: what you did, what you saw, what you expected._
+
+## 0.1.1: Designer tab in the editor
+
+- [ ] Open a `.xaml` file of a WPF project: at the bottom of the editor there are two tabs, the text editor and **WPF Designer**. The WPF Designer tab shows the preview with all designer features; Rider's own split preview ("Preview isn't supported") can be switched off with the editor's "editor only" button.
