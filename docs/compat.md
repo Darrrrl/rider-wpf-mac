@@ -45,3 +45,12 @@ the TextBox, clicking the command button, DataGrid editing, window resize, HiDPI
 Two first attempts at the `Styles` sample failed because of mistakes in the sample (`x:String` is XAML 2009 and
 not supported by compiled WPF XAML; an `x:Array` as ListBox content is one item). Both fail the same way on
 Windows WPF and were fixed in the sample.
+
+## Designer host limits (M3)
+
+| Area | Behaviour |
+| --- | --- |
+| Code-behind | Not run; the root is created from XAML as its base type (`Window`, `UserControl`). Data set in code-behind (e.g. `DataGrid.ItemsSource` in `DataGridUserControl`) is not shown, as in Visual Studio's designer. |
+| Window size | The surface is the client area at the window's `Width`×`Height`; on the real Mac the title bar takes about 28 px of that height. |
+| Template content | Elements inside `ControlTemplate`/`DataTemplate` render but are not separate nodes in the element tree; a click selects the templated control. |
+| User controls | Rendered from the project's compiled assembly, so they show the last *built* state; their inner elements are not editable from the page. |

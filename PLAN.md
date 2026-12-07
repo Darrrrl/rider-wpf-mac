@@ -27,9 +27,9 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** an automated test builds and launches every sample and confirms the window opened.
 
 ## M3: Designer host (preview)
-- [ ] Render a Window or UserControl from XAML to an image, with App.xaml resources and the project's own controls.
-- [ ] Report the element tree with bounds and XAML line/column.
-- [ ] Handle broken XAML, missing types and event handlers gracefully; restart after a crash.
+- [x] Render a Window or UserControl from XAML to an image, with App.xaml resources and the project's own controls.
+- [x] Report the element tree with bounds and XAML line/column.
+- [x] Handle broken XAML, missing types and event handlers gracefully; restart after a crash.
 - **Check:** headless golden-image and element-tree tests for all samples.
 
 ## M4: Preview in Rider (option A)

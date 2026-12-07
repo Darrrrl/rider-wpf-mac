@@ -37,8 +37,19 @@ val publishWpfMac by tasks.registering(Exec::class) {
     commandLine("dotnet", "publish", "../host/WpfMac.Cli/WpfMac.Cli.csproj", "-c", "Release", "-o", out.get().asFile.path, "-nologo", "-v", "q")
 }
 
+// The designer host (host/Host, a LibreWPF app) ships under host/.
+val buildDesignerHost by tasks.registering(Exec::class) {
+    val out = layout.buildDirectory.dir("host")
+    inputs.dir("../host/Host").withPropertyName("host")
+    inputs.dir("../host/WpfMac.Snap").withPropertyName("snap")
+    outputs.dir(out)
+    commandLine("dotnet", "build", "../host/Host/Host.csproj", "-c", "Release", "-o", out.get().asFile.path, "-nologo", "-v", "q")
+}
+
 tasks.prepareSandbox {
     from(publishWpfMac) { into(intellijPlatform.projectName.map { "$it/wpfmac" }) }
+    // static archives are link-time inputs only; license notices (*.txt) stay
+    from(buildDesignerHost) { into(intellijPlatform.projectName.map { "$it/host" }); exclude("**/*.a") }
 }
 
 tasks.test {

@@ -1,0 +1,6 @@
+Window L1:2 [0,0 400x240] id=0
+  StackPanel L9:6 [16,16 368x208] id=0,0
+    TextBox L10:10 [16,16 368x15.8] id=0,0,0
+    TextBlock L11:10 [16,39.8 368x20.7] id=0,0,1
+    TextBlock L12:10 [16,68.5 368x13.8] id=0,0,2
+    Button L13:10 [16,90.3 368x17.8] id=0,0,3

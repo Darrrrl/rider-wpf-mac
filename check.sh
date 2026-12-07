@@ -5,7 +5,8 @@ cd "$(dirname "$0")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 
 echo "== .NET: host and xaml-edit"
-dotnet test rider-wpf-mac.slnx --nologo -v quiet
+# -m:1: test projects share the samples' build output (and some tests touch it), so run them one after another
+dotnet test rider-wpf-mac.slnx --nologo -v quiet -m:1
 
 echo "== Plugin"
 if [[ -z "${JAVA_HOME:-}" ]] && [[ -x /usr/libexec/java_home ]]; then

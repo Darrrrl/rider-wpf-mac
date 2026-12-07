@@ -53,6 +53,8 @@ public static class Program
     /// <summary>Generates the LibreWPF project, builds it and returns the app host path, or null if the build failed.</summary>
     public static string? Build(string csproj, string config)
     {
+        // The run configuration and the designer may build the same project at once; they share the generated file.
+        using var _ = LockProject(csproj);
         var gen = ProjectSwitcher.Generate(csproj);
         try
         {
@@ -70,6 +72,28 @@ public static class Program
         finally
         {
             ProjectSwitcher.Cleanup(gen.GeneratedFiles);
+        }
+    }
+
+    /// <summary>Exclusive lock (flock via FileShare.None) on obj/librewpf/wpfmac.lock of the project, waiting up to 10 minutes.</summary>
+    private static FileStream LockProject(string csproj)
+    {
+        var dir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(csproj))!, "obj", "librewpf");
+        Directory.CreateDirectory(dir);
+        var deadline = DateTime.UtcNow.AddMinutes(10);
+        var announced = false;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(Path.Combine(dir, "wpfmac.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                if (!announced) Console.Error.WriteLine("wpfmac: waiting for another build of this project to finish");
+                announced = true;
+                Thread.Sleep(200);
+            }
         }
     }
 

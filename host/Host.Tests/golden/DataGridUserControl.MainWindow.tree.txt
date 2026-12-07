@@ -1,0 +1,4 @@
+Window L1:2 [0,0 640x420] id=0
+  DockPanel L6:6 [0,0 640x420] id=0,0
+    HeaderControl #Root L7:10 [0,0 640x39] id=0,0,0
+    DataGrid #People L8:10 [8,47 624x365] id=0,0,1
