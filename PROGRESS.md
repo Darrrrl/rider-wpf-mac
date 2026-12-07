@@ -19,3 +19,6 @@ Nothing had to be installed. Gradle comes from the wrapper in `plugin/`.
 ### 2026-12-07
 - M0: recorded environment.
 - M0: skeleton for `samples/`, `host/`, `xaml-edit/`, `plugin/` and `check.sh`. `./check.sh` passes on a clean copy of the tracked files. **M0 done.**
+- M1: five sample apps in `samples/` (stock WPF projects). All five build and render on macOS with LibreWPF.Sdk 0.1.0-preview.69 through `wpfmac run` (no `.csproj` change). Startup ≈ 0.8–1.0 s, working set ≈ 225–240 MB. Results and gaps in `docs/compat.md`.
+- M1: `RenderTargetBitmap` does not work in preview.69; found LibreWPF's own headless path (`ProGpuWpfCompositionTarget.CreateHeadless` + `GpuTexture.ReadPixels`) and verified it on this Mac. This is the basis for the M3 designer host.
+- M1: OpenDevelop evaluated (lextudio/OpenDevelop @ 14708d9). Cannot be built here (needs .NET 11 SDK and GitHub Packages access with `read:packages`). Decision: own host speaking a DDP-shaped protocol (see `DECISIONS.md`). **M1 gate passed.**

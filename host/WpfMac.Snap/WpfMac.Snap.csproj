@@ -1,0 +1,11 @@
+<Project Sdk="LibreWPF.Sdk/0.1.0-preview.69">
+  <!-- Startup hook (DOTNET_STARTUP_HOOKS) that renders the first window of a LibreWPF app to PNG and records
+       startup time and memory, so samples can be checked without screen-recording permission. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

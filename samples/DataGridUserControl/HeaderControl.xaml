@@ -1,0 +1,8 @@
+<UserControl x:Class="DataGridUserControl.HeaderControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <Border Background="DarkSlateGray" Padding="12,8">
+        <TextBlock Text="{Binding Caption, ElementName=Root}" Foreground="White" FontSize="20" />
+    </Border>
+</UserControl>

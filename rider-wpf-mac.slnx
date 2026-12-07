@@ -2,6 +2,8 @@
   <Folder Name="/host/">
     <Project Path="host/Host.Tests/Host.Tests.csproj" />
     <Project Path="host/Host/Host.csproj" />
+    <Project Path="host/WpfMac.Cli.Tests/WpfMac.Cli.Tests.csproj" />
+    <Project Path="host/WpfMac.Cli/WpfMac.Cli.csproj" />
   </Folder>
   <Folder Name="/xaml-edit/">
     <Project Path="xaml-edit/XamlEdit.Tests/XamlEdit.Tests.csproj" />

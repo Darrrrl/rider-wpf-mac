@@ -14,10 +14,10 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** `./check.sh` passes on a clean clone.
 
 ## M1: Feasibility (gate)
-- [ ] Sample apps: hello window; layouts (Grid, StackPanel, DockPanel); MVVM with bindings and commands; styles, templates, resources; DataGrid and a UserControl.
-- [ ] Run each with `LibreWPF.Sdk` (pinned version). Screenshot each; list every failure in `docs/compat.md`.
-- [ ] Measure startup time and memory per sample.
-- [ ] Evaluate OpenDevelop's WPF designer on macOS and its protocol (`doc/technotes/designer-common.md`). Decide: reuse, fork parts, or write our own host. Log it.
+- [x] Sample apps: hello window; layouts (Grid, StackPanel, DockPanel); MVVM with bindings and commands; styles, templates, resources; DataGrid and a UserControl.
+- [x] Run each with `LibreWPF.Sdk` (pinned version). Screenshot each; list every failure in `docs/compat.md`.
+- [x] Measure startup time and memory per sample.
+- [x] Evaluate OpenDevelop's WPF designer on macOS and its protocol (`doc/technotes/designer-common.md`). Decide: reuse, fork parts, or write our own host. Log it.
 - **Check:** `docs/compat.md` exists with real results. If the simple samples do not run, stop, write why at the top of `PROGRESS.md`, and propose alternatives.
 
 ## M2: Run on Mac
