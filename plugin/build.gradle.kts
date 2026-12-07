@@ -1,5 +1,5 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.2.0"
+    id("org.jetbrains.kotlin.jvm") version "2.5.0"
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
@@ -7,7 +7,7 @@ group = "dev.riderwpfmac"
 version = "0.1.1"
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
     // use JVM default methods instead of generated bridges, which the Plugin Verifier reports as internal API use
     compilerOptions { jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY) }
 }
@@ -20,6 +20,8 @@ repositories {
 dependencies {
     intellijPlatform {
         local(providers.gradleProperty("riderPath"))
+        bundledModule("intellij.rider.debugger.shared")
+        bundledModule("intellij.platform.debugger")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
         pluginVerifier()
     }

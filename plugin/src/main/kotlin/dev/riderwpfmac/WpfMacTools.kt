@@ -24,7 +24,7 @@ object WpfMacTools {
     fun hostDll(): Path? = pluginFile("host/Host.dll", "wpfmac.host")
 
     fun dotnet(project: Project): String =
-        RiderDotNetActiveRuntimeHost.Companion.getInstance(project).dotNetCoreRuntime.value?.cliExePath ?: "dotnet"
+        RiderDotNetActiveRuntimeHost.Companion.getInstance(project).dotNetCoreRuntime.value?.cliExePath?.toString() ?: "dotnet"
 
     /** Runs `wpfmac build`; blocking, call it off the EDT. */
     fun build(project: Project, csproj: Path): WpfMac.BuildResult {
