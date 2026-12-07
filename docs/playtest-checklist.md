@@ -3,10 +3,14 @@
 Things only a person at the Mac can confirm. Each item says what to do and what should happen.
 Mark items `[x]` when done, and write problems underneath.
 
+Automated beforehand (no need to repeat): `./check.sh` (all tests, Plugin Verifier) and `RELEASE=1 ./check.sh`
+(the zip installs into a clean Rider sandbox, the plugin loads, the bundled wpfmac and designer host work).
+
 ## Setup
 
-- [ ] Install `plugin/build/distributions/rider-wpf-mac-0.1.0.zip` via Settings → Plugins → ⚙ → Install Plugin from Disk, restart Rider.
+- [ ] Install `plugin/build/distributions/rider-wpf-mac-0.1.0.zip` via Settings → Plugins → ⚙ → Install Plugin from Disk, restart Rider. "WPF on Mac" is listed as installed and enabled.
 - [ ] Open `samples/` (or any folder with a WPF project) in Rider.
+- [ ] Your own WPF project (one that was never built with LibreWPF): run it with *WPF on Mac*; note anything that looks different from Windows in "Notes" below.
 
 ## M2: Run on Mac
 
@@ -62,3 +66,12 @@ Mark items `[x]` when done, and write problems underneath.
 - [ ] **Grid rows/columns:** right-click inside a Grid → Split Row Here / Split Column Here adds RowDefinitions/ColumnDefinitions with proportional star sizes, elements keep their place; Delete Row/Column (index) removes one and renumbers Grid.Row/Column.
 - [ ] **Event handler:** double-click a Button: `Click="Button_Click"` (or `<Name>_Click`) is added and `MainWindow.xaml.cs` opens with the caret inside a new `Button_Click(object sender, RoutedEventArgs e)` method. Double-click again: it jumps to the existing method. A TextBox gets `TextChanged`, a ComboBox `SelectionChanged`, a CheckBox `Checked`.
 - [ ] Every designer gesture is one undo step in the XAML editor (the event handler is one step across both files).
+
+## M7: Release
+
+- [ ] The README's install steps work as written on a second Mac (or a fresh Rider profile).
+- [ ] Uninstalling the plugin (Settings → Plugins) leaves no files in your projects except `bin/librewpf` and `obj/librewpf`.
+
+## Notes
+
+_Write anything unexpected here: what you did, what you saw, what you expected._

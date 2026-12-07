@@ -1,5 +1,10 @@
 # Progress log
 
+**Status 2026-12-07:** M0–M7 done and green on macOS 27 / Apple M4 Pro (`RELEASE=1 ./check.sh`: 75 .NET tests, 29 plugin
+tests, Plugin Verifier, clean-sandbox install). One task stays open on purpose: **M2 debugging** is wired to Rider's
+debugger but a debugger session could not be driven from here; it and all look-and-feel items are in
+`docs/playtest-checklist.md` for a human.
+
 ## Environment (recorded 2026-12-07)
 
 | What | Version |
@@ -36,3 +41,5 @@ Nothing had to be installed. Gradle comes from the wrapper in `plugin/`.
 - M5 check passes: round-trip tests — for every element of every sample file, setting/adding/removing attributes changes only bytes inside that start tag and set→reset restores the file byte for byte (23 xaml-edit tests); host edit test (only the one line changes, re-render shows it); plugin edit-flow test (hit test → properties → edit → re-render → revert = original bytes). The Rider UI part (undo in the editor, panel look) is in the playtest checklist. **M5 done.**
 - M6: designer gestures. `xaml-edit`: insert/remove/move elements with the document's indentation, Grid row/column definitions, code-behind handler insertion. Host: toolbox (standard + project controls), drop, move, resize, delete, copy, paste, grid split/delete, default event. Plugin: design surface with selection/multi-select, drag with snap lines, resize handles, nudge, keyboard copy/paste/delete, context menu with Grid commands, Toolbox and Outline tabs, double-click → handler in code-behind.
 - M6 check passes: scripted designer sessions produce exactly the expected XAML (`DesignerSessionTests`: Grid drop/move/resize/split/delete/copy/paste/delete; StackPanel reorder, project control with xmlns, Canvas drop/move/resize, multi-move; default event with code-behind) plus the plugin's gesture contract test against the real host. The interactive feel is in the playtest checklist. **M6 done.**
+- M7: README with requirements, install steps, usage and known limits; third-party license texts for everything the zip redistributes (`plugin/licenses`, shipped as `licenses/`); playtest checklist completed (setup, M1–M7, notes).
+- M7 check passes: `tools/sandbox-install.sh` (part of `RELEASE=1 ./check.sh`) unzips the release zip into a clean Rider sandbox, starts Rider 2025.2.2, sees "Loaded custom plugins: WPF on Mac (0.1.0)" with no plugin errors, and runs the bundled `wpfmac` (builds Hello) and designer host (renders Hello) from the installed location. **M7 done.**

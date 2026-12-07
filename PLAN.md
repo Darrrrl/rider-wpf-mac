@@ -50,6 +50,6 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** scripted designer sessions produce the expected XAML exactly.
 
 ## M7: Release
-- [ ] Installable plugin zip, README with install steps and known limits.
-- [ ] `docs/playtest-checklist.md` for the human.
+- [x] Installable plugin zip, README with install steps and known limits.
+- [x] `docs/playtest-checklist.md` for the human.
 - **Check:** the zip installs into a clean Rider sandbox and the checklist is complete.

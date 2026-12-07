@@ -59,6 +59,7 @@ tasks.prepareSandbox {
     from(publishWpfMac) { into(intellijPlatform.projectName.map { "$it/wpfmac" }) }
     // static archives are link-time inputs only; license notices (*.txt) stay
     from(buildDesignerHost) { into(intellijPlatform.projectName.map { "$it/host" }); exclude("**/*.a") }
+    from("licenses") { into(intellijPlatform.projectName.map { "$it/licenses" }) }
 }
 
 tasks.test {

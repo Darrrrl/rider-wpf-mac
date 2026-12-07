@@ -1,0 +1,4 @@
+StbImageSharp 2.30.15 (https://github.com/StbSharp/StbImageSharp)
+
+The project states its license in README.md, section "License": "Public Domain or MIT".
+It is a C# port of stb_image by Sean Barrett (public domain / MIT).

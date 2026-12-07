@@ -14,4 +14,9 @@ if [[ -z "${JAVA_HOME:-}" ]] && [[ -x /usr/libexec/java_home ]]; then
 fi
 (cd plugin && ./gradlew test buildPlugin verifyPlugin --console=plain -q)
 
+if [[ "${RELEASE:-}" == "1" ]]; then
+  echo "== Release: install the zip into a clean Rider sandbox (opens Rider briefly)"
+  tools/sandbox-install.sh
+fi
+
 echo "== All checks passed"
