@@ -9,7 +9,7 @@ plugin/       Rider plugin (Kotlin): tool window, toolbox, properties, run confi
 The designer host is a separate process, so a crashing control never takes Rider down, and everything except the Rider UI is testable headless.
 
 ## M0: Setup
-- [ ] Record macOS, chip, .NET SDK, JDK and Rider versions in `PROGRESS.md`; install what is missing (rule 5).
+- [x] Record macOS, chip, .NET SDK, JDK and Rider versions in `PROGRESS.md`; install what is missing (rule 5).
 - [ ] Skeleton for the four folders, plus `check.sh`.
 - **Check:** `./check.sh` passes on a clean clone.
 
