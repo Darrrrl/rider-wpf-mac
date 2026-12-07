@@ -6,7 +6,11 @@ plugins {
 group = "dev.riderwpfmac"
 version = "0.1.0"
 
-kotlin { jvmToolchain(21) }
+kotlin {
+    jvmToolchain(21)
+    // use JVM default methods instead of generated bridges, which the Plugin Verifier reports as internal API use
+    compilerOptions { jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY) }
+}
 
 repositories {
     mavenCentral()
@@ -17,6 +21,7 @@ dependencies {
     intellijPlatform {
         local(providers.gradleProperty("riderPath"))
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
+        pluginVerifier()
     }
     testImplementation("junit:junit:4.13.2")
 }
@@ -26,10 +31,14 @@ intellijPlatform {
         ideaVersion { sinceBuild = "252" }
     }
     buildSearchableOptions = false
+    // Plugin Verifier against the Rider this plugin is built for (binary compatibility, missing classes, internal API).
+    pluginVerification {
+        ides { local(file(providers.gradleProperty("riderPath").get())) }
+    }
 }
 
 // The wpfmac CLI (host/WpfMac.Cli, framework-dependent) ships inside the plugin under wpfmac/.
-val publishWpfMac by tasks.registering(Exec::class) {
+val publishWpfMac = tasks.register<Exec>("publishWpfMac") {
     val out = layout.buildDirectory.dir("wpfmac")
     inputs.dir("../host/WpfMac.Cli").withPropertyName("cli")
     inputs.dir("../host/WpfMac.Snap").withPropertyName("snap")
@@ -38,7 +47,7 @@ val publishWpfMac by tasks.registering(Exec::class) {
 }
 
 // The designer host (host/Host, a LibreWPF app) ships under host/.
-val buildDesignerHost by tasks.registering(Exec::class) {
+val buildDesignerHost = tasks.register<Exec>("buildDesignerHost") {
     val out = layout.buildDirectory.dir("host")
     inputs.dir("../host/Host").withPropertyName("host")
     inputs.dir("../host/WpfMac.Snap").withPropertyName("snap")

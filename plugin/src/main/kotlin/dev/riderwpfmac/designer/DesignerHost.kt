@@ -27,6 +27,7 @@ class DesignerHost(
     private val command: List<String>,
     private val listener: (State, String?) -> Unit = { _, _ -> },
     private val timeoutMs: Long = 30_000,
+    private val stderrLog: java.io.File? = null,
 ) : AutoCloseable {
     enum class State { Stopped, Running, Restarting, Disabled }
 
@@ -126,7 +127,9 @@ class DesignerHost(
     private fun ensureStarted() {
         if (process?.isAlive == true) return
         val p = try {
-            ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+            ProcessBuilder(command)
+                .redirectError(stderrLog?.let { ProcessBuilder.Redirect.appendTo(it) } ?: ProcessBuilder.Redirect.DISCARD)
+                .start()
         } catch (e: IOException) {
             throw HostFailure("cannot start ${command.first()}: ${e.message}")
         }

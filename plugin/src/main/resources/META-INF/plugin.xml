@@ -11,5 +11,7 @@
         <stepsBeforeRunProvider implementation="dev.riderwpfmac.WpfMacBuildTaskProvider"/>
         <runConfigurationProducer implementation="dev.riderwpfmac.WpfMacConfigurationProducer"/>
         <notificationGroup id="WPF on Mac" displayType="BALLOON"/>
+        <toolWindow id="WPF Designer" anchor="right" secondary="false" icon="AllIcons.Toolwindows.ToolWindowPalette"
+                    factoryClass="dev.riderwpfmac.designer.DesignerToolWindowFactory"/>
     </extensions>
 </idea-plugin>

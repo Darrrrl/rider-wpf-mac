@@ -12,6 +12,6 @@ echo "== Plugin"
 if [[ -z "${JAVA_HOME:-}" ]] && [[ -x /usr/libexec/java_home ]]; then
   JAVA_HOME=$(/usr/libexec/java_home -v 21) && export JAVA_HOME
 fi
-(cd plugin && ./gradlew test buildPlugin --console=plain -q)
+(cd plugin && ./gradlew test buildPlugin verifyPlugin --console=plain -q)
 
 echo "== All checks passed"

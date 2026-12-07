@@ -33,8 +33,8 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** headless golden-image and element-tree tests for all samples.
 
 ## M4: Preview in Rider (option A)
-- [ ] Tool window beside the XAML editor, updating while typing (debounced), zoom, design-time size.
-- [ ] Inline error list.
+- [x] Tool window beside the XAML editor, updating while typing (debounced), zoom, design-time size.
+- [x] Inline error list.
 - **Check:** plugin tests; update latency measured and recorded (target under 500 ms).
 
 ## M5: Click to edit (option B)

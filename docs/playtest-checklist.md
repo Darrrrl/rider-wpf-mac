@@ -25,3 +25,14 @@ Mark items `[x]` when done, and write problems underneath.
 - [ ] Styles: the pill button and the list look the same as `docs/screenshots/Styles.png`; selecting a list item highlights it.
 - [ ] DataGridUserControl: edit a cell, toggle a checkbox, sort by clicking a column header.
 - [ ] Text looks sharp on a Retina display (no blur).
+
+## M4: Preview in Rider
+
+- [ ] Open `samples/Layouts/MainWindow.xaml`. View → Tool Windows → **WPF Designer** opens on the right and shows the layout (blue bar, three buttons, orange rectangle).
+- [ ] Type in the XAML (e.g. change `Text="DockPanel top"`): the preview follows within about half a second, without saving.
+- [ ] Break the XAML (`<Button` without `/>`): the preview keeps the last image with a red frame, the problem list shows the error with its line; clicking it jumps to that line. Fix it: the frame turns normal.
+- [ ] Zoom in/out, Actual Size and Fit to Window behave as expected; the design-size dropdown (e.g. 390 × 844) changes the rendered size.
+- [ ] Switch between `MainWindow.xaml` of two samples: each shows its own preview; `DataGridUserControl/MainWindow.xaml` shows the "People" header from the project's own UserControl.
+- [ ] Edit `samples/Styles/App.xaml` (change the `Accent` color): the Styles preview updates.
+- [ ] A sample never built before (delete its `bin/librewpf`): opening its XAML starts a background build ("Building … with LibreWPF for the designer"), then the preview shows the project's controls.
+- [ ] The preview image looks sharp enough on a Retina display at 100% (it is rendered at 1x; see known limits).
