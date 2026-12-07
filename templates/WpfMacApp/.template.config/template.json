@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "rider-wpf-mac",
+  "classifications": [ "Desktop", "WPF", "macOS" ],
+  "identity": "RiderWpfMac.WpfApp.CSharp",
+  "groupIdentity": "RiderWpfMac.WpfApp",
+  "name": "WPF App (Mac)",
+  "description": "A WPF application that runs on macOS through LibreWPF with the WPF on Mac plugin (run configuration 'WPF on Mac', WPF Designer tool window).",
+  "shortName": "wpfmac",
+  "sourceName": "WpfMacApp",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" },
+  "primaryOutputs": [ { "path": "WpfMacApp.csproj" } ]
+}

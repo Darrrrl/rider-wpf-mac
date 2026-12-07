@@ -22,6 +22,18 @@ The parts only a person can judge are listed in [docs/playtest-checklist.md](doc
 
 The zip contains the plugin, the `wpfmac` build tool and the designer host (a LibreWPF app). Nothing else is installed.
 
+## New WPF projects in Rider
+
+Rider hides the SDK's WPF templates on macOS. Install the bundled template once:
+
+```
+dotnet new install templates/WpfMacApp
+```
+
+Restart Rider; **File → New Solution → Custom Templates → WPF App (Mac)** then creates a WPF app (`net10.0-windows`,
+`EnableWindowsTargeting` so Rider's analysis works on the Mac). From the terminal: `dotnet new wpfmac -n MyApp`.
+Remove it with `dotnet new uninstall templates/WpfMacApp` (absolute path).
+
 ## Use
 
 **Run and debug.** Right-click a `.xaml` or `.cs` file of a WPF project → *Run 'WPF on Mac: <Project>'* (or create a *WPF on Mac*
@@ -65,6 +77,7 @@ samples/      WPF test apps (stock Microsoft.NET.Sdk projects)
 host/         Host (designer host), WpfMac.Cli (wpfmac), WpfMac.Snap (screenshot startup hook), tests
 xaml-edit/    format-preserving XAML edits, tests
 plugin/       Rider plugin (Kotlin), tests
+templates/    "WPF App (Mac)" project template for dotnet new / Rider's New Solution dialog
 tools/        measure-samples.sh, sandbox-install.sh, windows.swift
 ```
 
