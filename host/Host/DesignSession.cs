@@ -27,6 +27,12 @@ public sealed class DesignSession
     private Dictionary<string, UIElement> _elements = [];
     private XamlEdit.XamlDocument? _lastSource;
 
+    // what the designer operations work on: the last successfully rendered document
+    internal XamlEdit.XamlDocument? Source => _lastSource;
+    internal ElementNode? Tree => _lastTree;
+    internal IReadOnlyDictionary<string, UIElement> Elements => _elements;
+    internal Assembly? Project => _project;
+
     public void Reset()
     {
         _lastGood = null;

@@ -54,3 +54,13 @@ Windows WPF and were fixed in the sample.
 | Window size | The surface is the client area at the window's `Width`×`Height`; on the real Mac the title bar takes about 28 px of that height. |
 | Template content | Elements inside `ControlTemplate`/`DataTemplate` render but are not separate nodes in the element tree; a click selects the templated control. |
 | User controls | Rendered from the project's compiled assembly, so they show the last *built* state; their inner elements are not editable from the page. |
+
+## Designer gesture limits (M6)
+
+| Gesture | Behaviour |
+| --- | --- |
+| Move in a Grid | Converts the element to `HorizontalAlignment="Left"`/`VerticalAlignment="Top"` with a Margin relative to the cell under its new top-left corner (as Visual Studio does); a stretched element gets an explicit Width/Height so it keeps its size. |
+| Delete row/column | Renumbers `Grid.Row/Column/RowSpan/ColumnSpan`, but does not adjust the Margins of elements that move into the merged track. |
+| Reorder | Dragging inside a StackPanel reorders one element at a time; multi-selection moves only change positions. |
+| Drop target | The deepest Panel, empty ContentControl or empty Decorator under the pointer; template content is not a target. |
+| Values | Positions and sizes are written as whole pixels. |

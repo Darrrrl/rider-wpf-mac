@@ -75,48 +75,19 @@ class DesignerToolWindowFactory : ToolWindowFactory, DumbAware {
     }
 }
 
-/** Preview image with zoom, design-size choice, status line and the list of XAML problems. */
-class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, true), WpfDesignerService.View {
+/** Design surface with zoom and design size, plus Properties, Toolbox, Outline and Problems tabs. */
+class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, true), WpfDesignerService.View, DesignSurface.Actions {
     private val service = WpfDesignerService.getInstance(project)
-    private var image: BufferedImage? = null
-    private var stale = false
     private var zoom = 1.0
     private var fit = true
     private var file: VirtualFile? = null
-    private var root: TreeNode? = null
-    private var selected: TreeNode? = null
+    private var pendingSelect: Pair<Int, Int>? = null
+    private var syncingOutline = false
 
-    private val canvas = object : JPanel() {
-        override fun paintComponent(g: Graphics) {
-            super.paintComponent(g)
-            val img = image ?: return
-            val scale = currentScale()
-            val w = (img.width * scale).toInt()
-            val h = (img.height * scale).toInt()
-            val x = maxOf(MARGIN, (width - w) / 2)
-            val y = MARGIN
-            (g as Graphics2D).setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
-            g.color = JBColor.WHITE
-            g.fillRect(x, y, w, h)
-            g.drawImage(img, x, y, w, h, null)
-            g.color = if (stale) JBColor.RED else JBColor.border()
-            g.drawRect(x - 1, y - 1, w + 1, h + 1)
-            selected?.let { n ->
-                g.color = SELECTION
-                g.stroke = java.awt.BasicStroke(2f)
-                g.drawRect(x + (n.x * scale).toInt(), y + (n.y * scale).toInt(), maxOf(1, (n.width * scale).toInt()), maxOf(1, (n.height * scale).toInt()))
-            }
-        }
-
-        override fun getPreferredSize(): Dimension {
-            val img = image ?: return Dimension(0, 0)
-            val s = currentScale()
-            return Dimension((img.width * s).toInt() + 2 * MARGIN, (img.height * s).toInt() + 2 * MARGIN)
-        }
-    }
-    private val scroll = JBScrollPane(canvas)
-    private val properties = PropertiesTable { node, name, value -> service.setProperty(node, name, value) }
+    private val surface = DesignSurface(this)
+    private val scroll = JBScrollPane(surface)
     private val status = JBLabel(" ").apply { border = JBUI.Borders.empty(2, 6) }
+    private val properties = PropertiesTable { node, name, value -> service.setProperty(node, name, value) }
     private val problems = DefaultListModel<HostDiagnostic>()
     private val problemList = JBList(problems).apply {
         cellRenderer = object : ColoredListCellRenderer<HostDiagnostic>() {
@@ -134,6 +105,38 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
             }
         })
     }
+    private val toolboxModel = DefaultListModel<WpfDesignerService.ToolboxEntry>()
+    private val toolbox = JBList(toolboxModel).apply {
+        dragEnabled = true
+        transferHandler = object : javax.swing.TransferHandler() {
+            override fun getSourceActions(c: javax.swing.JComponent) = COPY
+            override fun createTransferable(c: javax.swing.JComponent) =
+                selectedValue?.let { java.awt.datatransfer.StringSelection(DesignSurface.TOOLBOX_PREFIX + it.name) }
+        }
+        cellRenderer = object : ColoredListCellRenderer<WpfDesignerService.ToolboxEntry>() {
+            override fun customizeCellRenderer(list: JList<out WpfDesignerService.ToolboxEntry>, value: WpfDesignerService.ToolboxEntry, index: Int, selected: Boolean, hasFocus: Boolean) {
+                append(value.name)
+                if (index == 0 || toolboxModel[index - 1].category != value.category) append("  ${value.category}", com.intellij.ui.SimpleTextAttributes.GRAYED_SMALL_ATTRIBUTES)
+            }
+        }
+        toolTipText = "Drag a control onto the design surface"
+    }
+    private val outlineRoot = javax.swing.tree.DefaultMutableTreeNode()
+    private val outline = com.intellij.ui.treeStructure.Tree(javax.swing.tree.DefaultTreeModel(outlineRoot)).apply {
+        isRootVisible = true
+        cellRenderer = object : com.intellij.ui.ColoredTreeCellRenderer() {
+            override fun customizeCellRenderer(tree: javax.swing.JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {
+                val n = (value as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? TreeNode ?: return
+                append(n.type)
+                n.name?.let { append("  $it", com.intellij.ui.SimpleTextAttributes.GRAYED_ATTRIBUTES) }
+            }
+        }
+        addTreeSelectionListener {
+            if (syncingOutline) return@addTreeSelectionListener
+            val nodes = selectionPaths.orEmpty().mapNotNull { ((it.lastPathComponent as javax.swing.tree.DefaultMutableTreeNode).userObject as? TreeNode) }
+            if (nodes.isNotEmpty()) surface.select(nodes, navigate = true)
+        }
+    }
 
     init {
         val sizes = ComboBox(Zoom.designSizes.map(Zoom::label).toTypedArray()).apply {
@@ -143,8 +146,8 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
             }
         }
         val actions = DefaultActionGroup(
-            action("Zoom In", AllIcons.General.ZoomIn) { fit = false; zoom = Zoom.zoomIn(currentScale()); relayout() },
-            action("Zoom Out", AllIcons.General.ZoomOut) { fit = false; zoom = Zoom.zoomOut(currentScale()); relayout() },
+            action("Zoom In", AllIcons.General.ZoomIn) { fit = false; zoom = Zoom.zoomIn(scale()); relayout() },
+            action("Zoom Out", AllIcons.General.ZoomOut) { fit = false; zoom = Zoom.zoomOut(scale()); relayout() },
             action("Actual Size", AllIcons.General.ActualZoom) { fit = false; zoom = 1.0; relayout() },
             object : ToggleAction("Fit to Window", null, AllIcons.General.FitContent), DumbAware {
                 override fun isSelected(e: AnActionEvent) = fit
@@ -160,21 +163,11 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
         val top = JPanel(BorderLayout()).apply { add(scroll, BorderLayout.CENTER); add(status, BorderLayout.SOUTH) }
         val tabs = com.intellij.ui.components.JBTabbedPane().apply {
             addTab("Properties", JBScrollPane(properties))
+            addTab("Toolbox", JBScrollPane(toolbox))
+            addTab("Outline", JBScrollPane(outline))
             addTab("Problems", JBScrollPane(problemList))
         }
         setContent(JBSplitter(true, 0.6f).apply { firstComponent = top; secondComponent = tabs })
-        canvas.addMouseListener(object : MouseAdapter() {
-            override fun mousePressed(e: MouseEvent) {
-                val img = image ?: return
-                val tree = root ?: return
-                val scale = currentScale()
-                val x0 = maxOf(MARGIN, (canvas.width - (img.width * scale).toInt()) / 2)
-                val node = DesignTree.hitTest(tree, (e.x - x0) / scale, (e.y - MARGIN) / scale) ?: return
-                select(node)
-                // jump to the element's '<' without taking focus from the designer
-                file?.let { OpenFileDescriptor(project, it, node.line - 1, maxOf(0, node.column - 2)).navigate(false) }
-            }
-        })
         scroll.addComponentListener(object : java.awt.event.ComponentAdapter() {
             override fun componentResized(e: java.awt.event.ComponentEvent) { if (fit) relayout() }
         })
@@ -184,59 +177,115 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
         override fun actionPerformed(e: AnActionEvent) = run()
     }
 
-    private fun currentScale(): Double {
-        val img = image ?: return zoom
-        return if (fit) Zoom.fit(img.width, img.height, scroll.viewport.width, scroll.viewport.height, MARGIN) else zoom
+    override fun scale(): Double {
+        val img = surface.image ?: return zoom
+        return if (fit) Zoom.fit(img.width, img.height, scroll.viewport.width, scroll.viewport.height, DesignSurface.MARGIN) else zoom
     }
 
     private fun relayout() {
-        canvas.revalidate()
-        canvas.repaint()
+        surface.revalidate()
+        surface.repaint()
     }
+
+    // ------------------------------------------------------------ DesignSurface.Actions
+
+    override fun selectionChanged(nodes: List<TreeNode>, navigate: Boolean) {
+        nodes.lastOrNull()?.let(service::loadProperties) ?: properties.clear()
+        syncOutline(nodes)
+        val n = nodes.lastOrNull() ?: return
+        // jump to the element's '<' without taking focus from the designer
+        if (navigate) file?.let { OpenFileDescriptor(project, it, n.line - 1, maxOf(0, n.column - 2)).navigate(false) }
+    }
+
+    override fun move(ids: List<String>, dx: Double, dy: Double) = run(Gestures.move(ids, dx, dy))
+    override fun resize(id: String, left: Double, top: Double, right: Double, bottom: Double) = run(Gestures.resize(id, left, top, right, bottom))
+    override fun delete(ids: List<String>) = run(Gestures.delete(ids))
+    override fun copy(ids: List<String>) = service.copy(ids)
+    override fun paste(targetId: String) = service.paste(targetId)
+    override fun drop(toolboxItem: String, x: Double, y: Double) = run(Gestures.add(toolboxItem, x, y))
+    override fun gridSplit(gridId: String, kind: String, offset: Double) = run(Gestures.gridSplit(gridId, kind, offset))
+    override fun gridDelete(gridId: String, kind: String, index: Int) = run(Gestures.gridDelete(gridId, kind, index))
+    override fun defaultEvent(node: TreeNode) = service.defaultEvent(node)
+
+    private fun run(r: Gestures.Request) = service.gesture(r.method, r.params, r.label)
+
+    // ------------------------------------------------------------ view
 
     /** Selects the element around the caret (caret → preview). */
     fun caretMoved(line: Int, column: Int) {
-        val node = root?.let { DesignTree.atCaret(it, line, column) } ?: return
-        if (node.id != selected?.id) select(node)
+        val node = surface.root?.let { DesignTree.atCaret(it, line, column) } ?: return
+        if (surface.selection.singleOrNull()?.id != node.id) surface.select(listOf(node))
     }
 
-    private fun select(node: TreeNode) {
-        selected = node
-        service.loadProperties(node)
-        canvas.repaint()
+    override fun selectAfterRender(line: Int, column: Int) {
+        pendingSelect = line to column
     }
 
     override fun showProperties(node: TreeNode, properties: List<WpfDesignerService.PropertyRow>) {
-        if (node.id == selected?.id) this.properties.show(node, properties)
+        if (node.id == surface.selection.lastOrNull()?.id) this.properties.show(node, properties)
+    }
+
+    override fun showToolbox(items: List<WpfDesignerService.ToolboxEntry>) {
+        toolboxModel.clear()
+        items.forEach(toolboxModel::addElement)
     }
 
     override fun showResult(file: VirtualFile, result: PreviewResult) {
-        if (file != this.file) selected = null
+        val switched = file != this.file
         this.file = file
-        if (result.image != null) image = result.image
+        if (result.image != null) surface.image = result.image
+        surface.stale = result.stale
         if (!result.stale) result.root?.let { tree ->
-            root = tree
-            // keep the selection across re-renders (ids are child-index paths, stable for attribute edits)
-            selected = selected?.let { DesignTree.find(tree, it.id) }
-            selected?.let(service::loadProperties) ?: this.properties.clear()
+            if (switched) surface.select(emptyList())
+            surface.refresh(tree)
+            pendingSelect?.let { (l, c) -> findAt(tree, l, c)?.let { surface.select(listOf(it)) } }
+            pendingSelect = null
+            rebuildOutline(tree)
+            surface.selection.lastOrNull()?.let(service::loadProperties) ?: properties.clear()
+            if (switched || toolboxModel.isEmpty) service.loadToolbox()
         }
-        stale = result.stale
         problems.clear()
         result.diagnostics.forEach(problems::addElement)
         status.text = when {
             result.hostError != null -> "Designer host stopped: ${result.hostError} — use Restart."
-            result.stale -> "${file.name}: showing the last good preview (see problems below)"
-            else -> "${file.name} · ${image?.width}×${image?.height} · render ${result.renderMs.toInt()} ms · update ${result.latencyMs} ms"
+            result.stale -> "${file.name}: showing the last good preview (see Problems)"
+            else -> "${file.name} · ${surface.image?.width}×${surface.image?.height} · render ${result.renderMs.toInt()} ms · update ${result.latencyMs} ms"
         }
         relayout()
     }
 
-    override fun showMessage(message: String) {
-        javax.swing.SwingUtilities.invokeLater { status.text = message.lines().first(); if (message.lines().size > 1) status.toolTipText = message }
+    private fun findAt(n: TreeNode, line: Int, column: Int): TreeNode? =
+        if (n.line == line && n.column == column) n else n.children.firstNotNullOfOrNull { findAt(it, line, column) }
+
+    private fun rebuildOutline(tree: TreeNode) {
+        fun build(n: TreeNode): javax.swing.tree.DefaultMutableTreeNode =
+            javax.swing.tree.DefaultMutableTreeNode(n).also { t -> n.children.forEach { t.add(build(it)) } }
+        syncingOutline = true
+        try {
+            outlineRoot.removeAllChildren()
+            outlineRoot.userObject = tree
+            tree.children.forEach { outlineRoot.add(build(it)) }
+            (outline.model as javax.swing.tree.DefaultTreeModel).reload()
+            com.intellij.util.ui.tree.TreeUtil.expandAll(outline)
+        } finally {
+            syncingOutline = false
+        }
+        syncOutline(surface.selection)
     }
 
-    companion object {
-        private const val MARGIN = 16
-        private val SELECTION = JBColor(java.awt.Color(0x2F, 0x7B, 0xF6), java.awt.Color(0x55, 0x9C, 0xFF))
+    private fun syncOutline(nodes: List<TreeNode>) {
+        syncingOutline = true
+        try {
+            val ids = nodes.map { it.id }.toSet()
+            val paths = com.intellij.util.ui.tree.TreeUtil.treeNodeTraverser(outlineRoot).filter(javax.swing.tree.DefaultMutableTreeNode::class.java)
+                .filter { (it.userObject as? TreeNode)?.id in ids }.map { javax.swing.tree.TreePath(it.path) }.toList()
+            outline.selectionPaths = paths.toTypedArray()
+        } finally {
+            syncingOutline = false
+        }
+    }
+
+    override fun showMessage(message: String) {
+        javax.swing.SwingUtilities.invokeLater { status.text = message.lines().first(); if (message.lines().size > 1) status.toolTipText = message }
     }
 }

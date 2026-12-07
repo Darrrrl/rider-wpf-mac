@@ -47,3 +47,18 @@ Mark items `[x]` when done, and write problems underneath.
 - [ ] Mvvm: select the "Hello, World!" TextBlock: Text shows `{Binding Greeting}` as text.
 - [ ] Grid.Row/Grid.Column appear only for elements inside a Grid, DockPanel.Dock only inside a DockPanel.
 - [ ] Type in the editor and immediately edit a property: the panel says the preview is still updating instead of writing to the wrong place.
+
+## M6: Like Visual Studio
+
+- [ ] **Toolbox:** drag "Button" from the Toolbox tab onto an empty Grid area: `<Button Content="Button" HorizontalAlignment="Left" Margin="x,y,0,0" VerticalAlignment="Top"/>` appears where it was dropped, and it is selected afterwards.
+- [ ] Drag a project control (DataGridUserControl: "HeaderControl" under *Project*) into a StackPanel: an `xmlns:local` is added once and the control lands between the items under the pointer.
+- [ ] **Move:** drag the selected button: a ghost frame follows, pink dashed snap lines appear when edges or centres line up with siblings or the parent; on release the Margin changes (Grid) or Canvas.Left/Top (Canvas). Dragging into another Grid cell changes Grid.Row/Column.
+- [ ] In a StackPanel, dragging an item above another reorders the XAML elements.
+- [ ] **Resize:** drag a corner or edge handle; Width/Height (and Margin for left/top edges) follow. The root window can be resized with its right/bottom handles.
+- [ ] **Multi-select:** Shift-click (or Cmd-click) two elements, drag them together; Delete removes both.
+- [ ] Arrow keys nudge the selection by 1 px, Shift+arrow by 10 px.
+- [ ] **Copy/paste:** Cmd+C on an element, select a panel, Cmd+V: a copy is appended; Cmd+Z in the editor undoes it.
+- [ ] **Outline:** the Outline tab shows the element tree; selecting a node selects it in the preview and the editor, and vice versa.
+- [ ] **Grid rows/columns:** right-click inside a Grid → Split Row Here / Split Column Here adds RowDefinitions/ColumnDefinitions with proportional star sizes, elements keep their place; Delete Row/Column (index) removes one and renumbers Grid.Row/Column.
+- [ ] **Event handler:** double-click a Button: `Click="Button_Click"` (or `<Name>_Click`) is added and `MainWindow.xaml.cs` opens with the caret inside a new `Button_Click(object sender, RoutedEventArgs e)` method. Double-click again: it jumps to the existing method. A TextBox gets `TextChanged`, a ComboBox `SelectionChanged`, a CheckBox `Checked`.
+- [ ] Every designer gesture is one undo step in the XAML editor (the event handler is one step across both files).

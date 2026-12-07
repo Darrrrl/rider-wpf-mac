@@ -29,7 +29,12 @@ class WpfDesignerService(private val project: Project) : Disposable {
         fun showResult(file: VirtualFile, result: PreviewResult)
         fun showMessage(message: String)
         fun showProperties(node: TreeNode, properties: List<PropertyRow>)
+        fun showToolbox(items: List<ToolboxEntry>)
+        /** Select the element at this source position after the next render (e.g. a dropped element). */
+        fun selectAfterRender(line: Int, column: Int)
     }
+
+    data class ToolboxEntry(val name: String, val category: String)
 
     data class PropertyRow(val name: String, val category: String, val xamlValue: String?, val value: String?, val kind: String, val choices: List<String>?)
 
@@ -166,6 +171,93 @@ class WpfDesignerService(private val project: Project) : Disposable {
                 WriteCommandAction.runWriteCommandAction(project, "Set $name", "WpfDesigner", {
                     edits.forEach { document.replaceString(it.offset, it.offset + it.length, it.text) }
                 })
+            }, project.disposed)
+        }
+    }
+
+    fun loadToolbox() {
+        val session = currentSession() ?: return
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val items = runCatching {
+                session.host.invoke("design/toolbox", JsonObject()).asJsonArray.map {
+                    ToolboxEntry(it.asJsonObject.get("name").asString, it.asJsonObject.get("category").asString)
+                }
+            }.getOrElse { return@executeOnPooledThread }
+            ApplicationManager.getApplication().invokeLater({ view?.showToolbox(items) }, project.disposed)
+        }
+    }
+
+    /**
+     * Runs a designer gesture ("design/move", "design/add-element", ...) on the text of the visible preview and applies the
+     * returned edit to the editor as one undoable command named [label].
+     */
+    fun gesture(method: String, params: JsonObject, label: String) {
+        val file = currentFile ?: return
+        val document = FileDocumentManager.getInstance().getDocument(file) ?: return
+        val session = currentSession() ?: return
+        if (shown?.input?.stamp != document.modificationStamp) {
+            view?.showMessage("The preview is still updating; try again in a moment.")
+            return
+        }
+        val stamp = document.modificationStamp
+        params.addProperty("text", document.text)
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val result = runCatching { session.host.invoke(method, params).asJsonObject }
+                .getOrElse { e -> view?.showMessage("$label: ${e.message}"); return@executeOnPooledThread }
+            val edits = TextEdits.parse(result.getAsJsonArray("edits"))
+            ApplicationManager.getApplication().invokeLater({
+                if (document.modificationStamp != stamp) return@invokeLater view?.showMessage("The document changed meanwhile; $label was not applied.") ?: Unit
+                if (edits.isEmpty()) return@invokeLater
+                val line = result.get("selectLine")?.asInt ?: 0
+                if (line > 0) view?.selectAfterRender(line, result.get("selectColumn").asInt)
+                WriteCommandAction.runWriteCommandAction(project, label, "WpfDesigner", {
+                    edits.forEach { document.replaceString(it.offset, it.offset + it.length, it.text) }
+                })
+            }, project.disposed)
+        }
+    }
+
+    fun copy(ids: List<String>) {
+        val document = currentFile?.let { FileDocumentManager.getInstance().getDocument(it) } ?: return
+        val session = currentSession() ?: return
+        val params = Gestures.copy(ids).apply { addProperty("text", document.text) }
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val xaml = runCatching { session.host.invoke("design/copy", params).asString }.getOrElse { return@executeOnPooledThread }
+            ApplicationManager.getApplication().invokeLater {
+                com.intellij.openapi.ide.CopyPasteManager.getInstance().setContents(java.awt.datatransfer.StringSelection(xaml))
+            }
+        }
+    }
+
+    fun paste(targetId: String) {
+        val xaml = com.intellij.openapi.ide.CopyPasteManager.getInstance().getContents<String>(java.awt.datatransfer.DataFlavor.stringFlavor)
+            ?.takeIf { it.trimStart().startsWith("<") } ?: return
+        Gestures.paste(targetId, xaml).let { gesture(it.method, it.params, it.label) }
+    }
+
+    /** Double-click: hook the default event in XAML and add the handler to the code-behind (one undoable command). */
+    fun defaultEvent(node: TreeNode) {
+        val file = currentFile ?: return
+        val document = FileDocumentManager.getInstance().getDocument(file) ?: return
+        val csFile = file.parent.findChild(file.name + ".cs")
+            ?: return view?.showMessage("${file.name}.cs not found; the handler needs a code-behind file.") ?: Unit
+        val csDocument = FileDocumentManager.getInstance().getDocument(csFile) ?: return
+        val session = currentSession() ?: return
+        if (shown?.input?.stamp != document.modificationStamp) return view?.showMessage("The preview is still updating; try again in a moment.") ?: Unit
+        val stamps = document.modificationStamp to csDocument.modificationStamp
+        val params = Gestures.defaultEvent(node.id, csDocument.text).apply { addProperty("text", document.text) }
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val r = runCatching { session.host.invoke("design/default-event", params).asJsonObject }
+                .getOrElse { e -> view?.showMessage("Event handler: ${e.message}"); return@executeOnPooledThread }
+            ApplicationManager.getApplication().invokeLater({
+                if ((document.modificationStamp to csDocument.modificationStamp) != stamps) return@invokeLater
+                val xamlEdits = TextEdits.parse(r.getAsJsonArray("edits"))
+                val csEdit = r.get("codeBehindEdit")?.takeIf { it.isJsonObject }?.asJsonObject
+                WriteCommandAction.runWriteCommandAction(project, "Add ${r.get("handler").asString}", "WpfDesigner", {
+                    xamlEdits.forEach { document.replaceString(it.offset, it.offset + it.length, it.text) }
+                    csEdit?.let { csDocument.replaceString(it.get("offset").asInt, it.get("offset").asInt + it.get("length").asInt, it.get("text").asString) }
+                })
+                com.intellij.openapi.fileEditor.OpenFileDescriptor(project, csFile, r.get("caretOffset").asInt).navigate(true)
             }, project.disposed)
         }
     }

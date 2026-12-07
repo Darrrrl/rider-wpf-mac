@@ -43,10 +43,10 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** round-trip tests: each edit changes only the intended bytes.
 
 ## M6: Like Visual Studio (option C)
-- [ ] Toolbox with drag and drop of standard and project controls.
-- [ ] Move and resize with handles, respecting the parent panel (Grid rows/columns and margins, Canvas, StackPanel order).
-- [ ] Snap lines, multi-select, copy/paste, delete, element outline tree, Grid row/column editing.
-- [ ] Double-click creates the event handler in code-behind.
+- [x] Toolbox with drag and drop of standard and project controls.
+- [x] Move and resize with handles, respecting the parent panel (Grid rows/columns and margins, Canvas, StackPanel order).
+- [x] Snap lines, multi-select, copy/paste, delete, element outline tree, Grid row/column editing.
+- [x] Double-click creates the event handler in code-behind.
 - **Check:** scripted designer sessions produce the expected XAML exactly.
 
 ## M7: Release

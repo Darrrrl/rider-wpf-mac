@@ -22,6 +22,7 @@ public static class Program
         Console.SetOut(Console.Error); // user controls that print must not corrupt the protocol stream
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var session = new DesignSession();
+        var designer = new Designer(session);
         var writeLock = new object();
 
         void Send(JsonObject message)
@@ -34,7 +35,7 @@ public static class Program
             while (Console.In.ReadLine() is { } line)
             {
                 if (string.IsNullOrWhiteSpace(line)) continue;
-                app.Dispatcher.InvokeAsync(async () => Send(await HandleAsync(line, session, app)));
+                app.Dispatcher.InvokeAsync(async () => Send(await HandleAsync(line, session, designer, app)));
             }
             app.Dispatcher.InvokeAsync(() => app.Shutdown());
         }) { IsBackground = true, Name = "stdin" };
@@ -43,7 +44,7 @@ public static class Program
         return 0;
     }
 
-    private static async Task<JsonObject> HandleAsync(string line, DesignSession session, Application app)
+    private static async Task<JsonObject> HandleAsync(string line, DesignSession session, Designer designer, Application app)
     {
         JsonNode? id = null;
         try
@@ -59,6 +60,16 @@ public static class Program
                 "session/update" => await session.UpdateAsync(p.Deserialize<DocumentSnapshot>(Json)!),
                 "design/properties" => session.PropertiesOf(p!["id"]!.GetValue<string>()),
                 "edit/set-attribute" => SetAttribute(p!),
+                "design/toolbox" => designer.Toolbox(),
+                "design/add-element" => designer.AddElement(S(p, "text"), D(p, "x"), D(p, "y"), S(p, "name")),
+                "design/move" => designer.Move(S(p, "text"), Ids(p), D(p, "dx"), D(p, "dy")),
+                "design/resize" => designer.Resize(S(p, "text"), S(p, "id"), D(p, "left"), D(p, "top"), D(p, "right"), D(p, "bottom")),
+                "design/delete" => designer.Delete(S(p, "text"), Ids(p)),
+                "design/copy" => designer.Copy(S(p, "text"), Ids(p)),
+                "design/paste" => designer.Paste(S(p, "text"), S(p, "targetId"), S(p, "xaml")),
+                "design/grid-split" => designer.GridSplit(S(p, "text"), S(p, "id"), Kind(p), D(p, "offset")),
+                "design/grid-delete" => designer.GridDelete(S(p, "text"), S(p, "id"), Kind(p), p!["index"]!.GetValue<int>()),
+                "design/default-event" => designer.DefaultEvent(S(p, "text"), S(p, "id"), S(p, "codeBehind")),
                 "shutdown" => Shutdown(app),
                 var m => throw new MethodNotFound(m),
             };
@@ -70,6 +81,11 @@ public static class Program
             return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["error"] = new JsonObject { ["code"] = code, ["message"] = e.Message } };
         }
     }
+
+    private static string S(JsonNode? p, string k) => p![k]!.GetValue<string>();
+    private static double D(JsonNode? p, string k) => p![k]!.GetValue<double>();
+    private static string[] Ids(JsonNode? p) => [.. p!["ids"]!.AsArray().Select(i => i!.GetValue<string>())];
+    private static XamlEdit.TrackKind Kind(JsonNode? p) => S(p, "kind") == "column" ? XamlEdit.TrackKind.Column : XamlEdit.TrackKind.Row;
 
     /// <summary>Minimal text edits for setting (value) or removing (null) an attribute of the element at line/column.</summary>
     private static object SetAttribute(JsonNode p)
