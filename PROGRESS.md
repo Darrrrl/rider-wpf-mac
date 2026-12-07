@@ -18,3 +18,4 @@ Nothing had to be installed. Gradle comes from the wrapper in `plugin/`.
 
 ### 2026-12-07
 - M0: recorded environment.
+- M0: skeleton for `samples/`, `host/`, `xaml-edit/`, `plugin/` and `check.sh`. `./check.sh` passes on a clean copy of the tracked files. **M0 done.**

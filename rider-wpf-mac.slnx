@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/host/">
+    <Project Path="host/Host.Tests/Host.Tests.csproj" />
+    <Project Path="host/Host/Host.csproj" />
+  </Folder>
+  <Folder Name="/xaml-edit/">
+    <Project Path="xaml-edit/XamlEdit.Tests/XamlEdit.Tests.csproj" />
+    <Project Path="xaml-edit/XamlEdit/XamlEdit.csproj" />
+  </Folder>
+</Solution>

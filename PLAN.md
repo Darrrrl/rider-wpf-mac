@@ -10,7 +10,7 @@ The designer host is a separate process, so a crashing control never takes Rider
 
 ## M0: Setup
 - [x] Record macOS, chip, .NET SDK, JDK and Rider versions in `PROGRESS.md`; install what is missing (rule 5).
-- [ ] Skeleton for the four folders, plus `check.sh`.
+- [x] Skeleton for the four folders, plus `check.sh`.
 - **Check:** `./check.sh` passes on a clean clone.
 
 ## M1: Feasibility (gate)

@@ -1,0 +1,8 @@
+<idea-plugin>
+    <id>dev.riderwpfmac</id>
+    <name>WPF on Mac</name>
+    <vendor>rider-wpf-mac</vendor>
+    <description>Run WPF apps on macOS through LibreWPF and preview XAML in a designer.</description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.rider</depends>
+</idea-plugin>
