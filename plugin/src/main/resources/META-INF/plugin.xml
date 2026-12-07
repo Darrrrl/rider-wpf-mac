@@ -2,7 +2,14 @@
     <id>dev.riderwpfmac</id>
     <name>WPF on Mac</name>
     <vendor>rider-wpf-mac</vendor>
-    <description>Run WPF apps on macOS through LibreWPF and preview XAML in a designer.</description>
+    <description>Run and debug WPF apps on macOS through LibreWPF, and preview XAML in a designer.</description>
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.rider</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <configurationType implementation="dev.riderwpfmac.WpfMacConfigurationType"/>
+        <stepsBeforeRunProvider implementation="dev.riderwpfmac.WpfMacBuildTaskProvider"/>
+        <runConfigurationProducer implementation="dev.riderwpfmac.WpfMacConfigurationProducer"/>
+        <notificationGroup id="WPF on Mac" displayType="BALLOON"/>
+    </extensions>
 </idea-plugin>

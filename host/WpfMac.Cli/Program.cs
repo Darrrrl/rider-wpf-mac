@@ -61,7 +61,11 @@ public static class Program
             var props = Dotnet("msbuild", gen.ProjectPath, $"-p:Configuration={config}", "-getProperty:RunCommand", "-getProperty:TargetPath", true);
             var json = JsonDocument.Parse(props.Output).RootElement.GetProperty("Properties");
             var run = json.GetProperty("RunCommand").GetString();
-            return File.Exists(run) ? run : json.GetProperty("TargetPath").GetString();
+            var dll = json.GetProperty("TargetPath").GetString()!;
+            foreach (var f in PInvokeScanner.Scan(dll))
+                Console.Error.WriteLine($"warning WPFMAC001: {f.Method}: P/Invoke {f.Library}!{f.EntryPoint}: {f.Problem} Guard it with OperatingSystem.IsWindows().");
+            Console.WriteLine("wpfmac-dll: " + dll);
+            return File.Exists(run) ? run : dll;
         }
         finally
         {

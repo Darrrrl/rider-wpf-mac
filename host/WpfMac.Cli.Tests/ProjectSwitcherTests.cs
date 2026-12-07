@@ -53,6 +53,15 @@ public sealed class ProjectSwitcherTests : IDisposable
         Assert.Equal(ProjectSwitcher.RequiredTfm, tfms.Last()); // the override comes after the user's value
     }
 
+    [Fact]
+    public void MissingTfmIsSetWithWarning()
+    {
+        var csproj = Project("App/App.csproj", "<PropertyGroup><UseWPF>true</UseWPF></PropertyGroup>");
+        var r = ProjectSwitcher.Generate(csproj);
+        Assert.Contains(r.Warnings, w => w.Contains("no TargetFramework"));
+        Assert.Equal(ProjectSwitcher.RequiredTfm, XDocument.Load(r.ProjectPath).Root!.Descendants("TargetFramework").Single().Value);
+    }
+
     [Theory]
     [InlineData("<PropertyGroup><TargetFramework>net48</TargetFramework><UseWPF>true</UseWPF></PropertyGroup>", "cannot run on LibreWPF")]
     [InlineData("<PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>", "not a WPF project")]

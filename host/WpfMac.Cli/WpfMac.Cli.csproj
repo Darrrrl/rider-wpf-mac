@@ -21,5 +21,8 @@
     </MSBuild>
     <Copy SourceFiles="@(_SnapHook)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
+  <Target Name="PublishSnapHook" AfterTargets="Publish" DependsOnTargets="CopySnapHook">
+    <Copy SourceFiles="@(_SnapHook)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>

@@ -21,9 +21,9 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** `docs/compat.md` exists with real results. If the simple samples do not run, stop, write why at the top of `PROGRESS.md`, and propose alternatives.
 
 ## M2: Run on Mac
-- [ ] Run configuration "WPF on Mac" that builds through LibreWPF **without permanently changing the user's .csproj**.
-- [ ] Debugging with Rider's debugger (breakpoints, stepping).
-- [ ] Clear errors for unsupported things (P/Invoke into Windows DLLs, missing TFM).
+- [x] Run configuration "WPF on Mac" that builds through LibreWPF **without permanently changing the user's .csproj**.
+- [ ] Debugging with Rider's debugger (breakpoints, stepping). *Implemented via Rider's .NET Executable configuration; PDB paths are tested; the debugger session itself is in `docs/playtest-checklist.md`.*
+- [x] Clear errors for unsupported things (P/Invoke into Windows DLLs, missing TFM).
 - **Check:** an automated test builds and launches every sample and confirms the window opened.
 
 ## M3: Designer host (preview)

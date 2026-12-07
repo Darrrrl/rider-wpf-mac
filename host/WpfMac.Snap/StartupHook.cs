@@ -52,6 +52,7 @@ internal static class StartupHook
                 StartupMs = Math.Round(startupMs),
                 WorkingSetMb = Math.Round(p.WorkingSet64 / 1048576.0, 1),
                 PrivateMb = Math.Round(p.PrivateMemorySize64 / 1048576.0, 1),
+                DistinctColors = Enumerable.Range(0, rgba.Length / 4).Select(i => BitConverter.ToInt32(rgba, i * 4)).Distinct().Count(),
                 ManagedMb = Math.Round(GC.GetTotalMemory(false) / 1048576.0, 1),
             }));
         }

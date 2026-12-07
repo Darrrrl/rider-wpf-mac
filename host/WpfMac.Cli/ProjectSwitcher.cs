@@ -82,7 +82,12 @@ public static class ProjectSwitcher
 
         var tfms = root.Descendants(ns + "TargetFramework").Concat(root.Descendants(ns + "TargetFrameworks"))
             .SelectMany(e => e.Value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).ToList();
-        if (tfms.Count != 1 || tfms[0] != RequiredTfm)
+        if (tfms.Count == 0)
+        {
+            warnings.Add($"{name}: no TargetFramework in {Path.GetFileName(csproj)}; building as {RequiredTfm}.");
+            post.Add(new XElement(ns + "TargetFramework", RequiredTfm), new XElement(ns + "TargetFrameworks", ""));
+        }
+        else if (tfms.Count != 1 || tfms[0] != RequiredTfm)
         {
             if (tfms.Any(t => !t.StartsWith("net") || t.StartsWith("net4") || t.StartsWith("netcore") || t.StartsWith("netstandard")) && !tfms.Contains(RequiredTfm))
                 throw new WpfMacException($"{name}: target framework '{string.Join(";", tfms)}' cannot run on LibreWPF. Use {RequiredTfm} (.NET Framework and netcoreapp are not supported).");
