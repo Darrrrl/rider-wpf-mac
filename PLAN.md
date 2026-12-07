@@ -38,8 +38,8 @@ The designer host is a separate process, so a crashing control never takes Rider
 - **Check:** plugin tests; update latency measured and recorded (target under 500 ms).
 
 ## M5: Click to edit (option B)
-- [ ] Click selects the element and jumps to its XAML, and the caret highlights it in the preview.
-- [ ] Properties panel (layout, appearance, text, bindings shown as text), writing through `xaml-edit` into Rider's document so undo works.
+- [x] Click selects the element and jumps to its XAML, and the caret highlights it in the preview.
+- [x] Properties panel (layout, appearance, text, bindings shown as text), writing through `xaml-edit` into Rider's document so undo works.
 - **Check:** round-trip tests: each edit changes only the intended bytes.
 
 ## M6: Like Visual Studio (option C)

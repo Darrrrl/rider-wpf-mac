@@ -58,6 +58,12 @@ class DesignerToolWindowFactory : ToolWindowFactory, DumbAware {
                 event.newFile?.let(service::show)
             }
         })
+        EditorFactory.getInstance().eventMulticaster.addCaretListener(object : com.intellij.openapi.editor.event.CaretListener {
+            override fun caretPositionChanged(event: com.intellij.openapi.editor.event.CaretEvent) {
+                val file = FileDocumentManager.getInstance().getFile(event.editor.document) ?: return
+                if (file == service.currentFile) panel.caretMoved(event.newPosition.line + 1, event.newPosition.column + 1)
+            }
+        }, content)
         EditorFactory.getInstance().eventMulticaster.addDocumentListener(object : DocumentListener {
             override fun documentChanged(event: DocumentEvent) {
                 val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
@@ -77,6 +83,8 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
     private var zoom = 1.0
     private var fit = true
     private var file: VirtualFile? = null
+    private var root: TreeNode? = null
+    private var selected: TreeNode? = null
 
     private val canvas = object : JPanel() {
         override fun paintComponent(g: Graphics) {
@@ -93,6 +101,11 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
             g.drawImage(img, x, y, w, h, null)
             g.color = if (stale) JBColor.RED else JBColor.border()
             g.drawRect(x - 1, y - 1, w + 1, h + 1)
+            selected?.let { n ->
+                g.color = SELECTION
+                g.stroke = java.awt.BasicStroke(2f)
+                g.drawRect(x + (n.x * scale).toInt(), y + (n.y * scale).toInt(), maxOf(1, (n.width * scale).toInt()), maxOf(1, (n.height * scale).toInt()))
+            }
         }
 
         override fun getPreferredSize(): Dimension {
@@ -102,6 +115,7 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
         }
     }
     private val scroll = JBScrollPane(canvas)
+    private val properties = PropertiesTable { node, name, value -> service.setProperty(node, name, value) }
     private val status = JBLabel(" ").apply { border = JBUI.Borders.empty(2, 6) }
     private val problems = DefaultListModel<HostDiagnostic>()
     private val problemList = JBList(problems).apply {
@@ -144,7 +158,23 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
         setToolbar(JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply { add(toolbar.component); add(sizes) })
 
         val top = JPanel(BorderLayout()).apply { add(scroll, BorderLayout.CENTER); add(status, BorderLayout.SOUTH) }
-        setContent(JBSplitter(true, 0.8f).apply { firstComponent = top; secondComponent = JBScrollPane(problemList) })
+        val tabs = com.intellij.ui.components.JBTabbedPane().apply {
+            addTab("Properties", JBScrollPane(properties))
+            addTab("Problems", JBScrollPane(problemList))
+        }
+        setContent(JBSplitter(true, 0.6f).apply { firstComponent = top; secondComponent = tabs })
+        canvas.addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(e: MouseEvent) {
+                val img = image ?: return
+                val tree = root ?: return
+                val scale = currentScale()
+                val x0 = maxOf(MARGIN, (canvas.width - (img.width * scale).toInt()) / 2)
+                val node = DesignTree.hitTest(tree, (e.x - x0) / scale, (e.y - MARGIN) / scale) ?: return
+                select(node)
+                // jump to the element's '<' without taking focus from the designer
+                file?.let { OpenFileDescriptor(project, it, node.line - 1, maxOf(0, node.column - 2)).navigate(false) }
+            }
+        })
         scroll.addComponentListener(object : java.awt.event.ComponentAdapter() {
             override fun componentResized(e: java.awt.event.ComponentEvent) { if (fit) relayout() }
         })
@@ -164,9 +194,32 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
         canvas.repaint()
     }
 
+    /** Selects the element around the caret (caret → preview). */
+    fun caretMoved(line: Int, column: Int) {
+        val node = root?.let { DesignTree.atCaret(it, line, column) } ?: return
+        if (node.id != selected?.id) select(node)
+    }
+
+    private fun select(node: TreeNode) {
+        selected = node
+        service.loadProperties(node)
+        canvas.repaint()
+    }
+
+    override fun showProperties(node: TreeNode, properties: List<WpfDesignerService.PropertyRow>) {
+        if (node.id == selected?.id) this.properties.show(node, properties)
+    }
+
     override fun showResult(file: VirtualFile, result: PreviewResult) {
+        if (file != this.file) selected = null
         this.file = file
         if (result.image != null) image = result.image
+        if (!result.stale) result.root?.let { tree ->
+            root = tree
+            // keep the selection across re-renders (ids are child-index paths, stable for attribute edits)
+            selected = selected?.let { DesignTree.find(tree, it.id) }
+            selected?.let(service::loadProperties) ?: this.properties.clear()
+        }
         stale = result.stale
         problems.clear()
         result.diagnostics.forEach(problems::addElement)
@@ -184,5 +237,6 @@ class DesignerPanel(private val project: Project) : SimpleToolWindowPanel(true, 
 
     companion object {
         private const val MARGIN = 16
+        private val SELECTION = JBColor(java.awt.Color(0x2F, 0x7B, 0xF6), java.awt.Color(0x55, 0x9C, 0xFF))
     }
 }

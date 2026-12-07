@@ -19,6 +19,8 @@ data class PreviewInput(
     val assemblyPath: String?,
     val designWidth: Int? = null,
     val designHeight: Int? = null,
+    /** Document modification stamp the text was taken at; edits are only applied to that exact text. */
+    val stamp: Long = 0,
 )
 
 data class HostDiagnostic(val severity: String, val message: String, val line: Int, val column: Int)
@@ -33,7 +35,10 @@ data class PreviewResult(
     /** From the last edit to the decoded image, including the debounce delay. */
     val latencyMs: Long,
     val hostError: String? = null,
-)
+    val input: PreviewInput? = null,
+) {
+    val root: TreeNode? by lazy { tree?.let(DesignTree::parse) }
+}
 
 /**
  * Debounced preview pipeline, IDE-free: edits are coalesced for [debounceMs], then rendered by the host on one worker
@@ -70,10 +75,10 @@ class PreviewController(
             // a new file gets a fresh session (its own last good frame); edits of the same file are updates
             val state = if (openedFile == input.primaryFileName) host.update(snapshot) else host.open(snapshot)
             openedFile = input.primaryFileName
-            parse(state, version, changedAt)
+            parse(state, version, changedAt).copy(input = input)
         } catch (e: HostDisabledException) {
             openedFile = null
-            PreviewResult(version, null, true, emptyList(), null, 0.0, elapsed(changedAt), e.message)
+            PreviewResult(version, null, true, emptyList(), null, 0.0, elapsed(changedAt), e.message, input)
         }
         if (version == versions.get()) onResult(result)
     }

@@ -57,6 +57,8 @@ public static class Program
                 "ping" => "pong",
                 "session/open" => await Open(session, p),
                 "session/update" => await session.UpdateAsync(p.Deserialize<DocumentSnapshot>(Json)!),
+                "design/properties" => session.PropertiesOf(p!["id"]!.GetValue<string>()),
+                "edit/set-attribute" => SetAttribute(p!),
                 "shutdown" => Shutdown(app),
                 var m => throw new MethodNotFound(m),
             };
@@ -67,6 +69,19 @@ public static class Program
             var code = e is MethodNotFound ? -32601 : e is JsonException ? -32700 : -32603;
             return new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["error"] = new JsonObject { ["code"] = code, ["message"] = e.Message } };
         }
+    }
+
+    /// <summary>Minimal text edits for setting (value) or removing (null) an attribute of the element at line/column.</summary>
+    private static object SetAttribute(JsonNode p)
+    {
+        var text = p["text"]!.GetValue<string>();
+        var doc = XamlEdit.XamlDocument.Parse(text);
+        var element = doc.FindElement(p["line"]!.GetValue<int>(), p["column"]!.GetValue<int>());
+        var name = p["name"]!.GetValue<string>();
+        if (name == "Name" && element.Attribute("x:Name") is not null) name = "x:Name";
+        var value = p["value"]?.GetValue<string>();
+        var edit = value is null ? XamlEdit.XamlEditor.RemoveAttribute(doc, element, name) : XamlEdit.XamlEditor.SetAttribute(doc, element, name, value);
+        return new { edits = edit is { } e ? new[] { new TextEditDto(e.Offset, e.Length, e.Text) } : [] };
     }
 
     private static Task<SessionState> Open(DesignSession session, JsonNode? p)

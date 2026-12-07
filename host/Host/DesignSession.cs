@@ -24,6 +24,8 @@ public sealed class DesignSession
     private long _generation;
     private RenderFrame? _lastGood;
     private ElementNode? _lastTree;
+    private Dictionary<string, UIElement> _elements = [];
+    private XamlEdit.XamlDocument? _lastSource;
 
     public void Reset()
     {
@@ -88,7 +90,11 @@ public sealed class DesignSession
             using var png = new MemoryStream();
             Png.Write(png, rgba, width, height);
             _lastGood = new RenderFrame(width, height, "png", Convert.ToBase64String(png.ToArray()), Math.Round(sw.Elapsed.TotalMilliseconds, 1), false);
-            _lastTree = BuildTree(element, surface, pre);
+            var source = TryParse(primary.Text);
+            var byNode = new Dictionary<ElementNode, UIElement>(ReferenceEqualityComparer.Instance);
+            _lastTree = BuildTree(element, surface, pre, byNode, source, out var elements);
+            _elements = elements;
+            _lastSource = source;
             return new SessionState(snapshot.Version, ++_generation, _lastGood, _lastTree, [.. diagnostics]);
         }
         catch (Exception e)
@@ -194,18 +200,52 @@ public sealed class DesignSession
 
     private static double? Explicit(double v) => double.IsNaN(v) ? null : v;
 
-    /// <summary>The root node (for a Window: the window itself, covering the client area) and the tagged elements below it.</summary>
-    private static ElementNode BuildTree(FrameworkElement root, UIElement surface, XamlPreprocessor.Result pre)
+    /// <summary>Properties of an element of the last rendered tree, with their XAML text from the last source.</summary>
+    public List<PropertyItem> PropertiesOf(string id)
     {
+        if (!_elements.TryGetValue(id, out var element)) throw new ArgumentException($"No element '{id}' in the current tree.");
+        var node = Find(_lastTree!, id)!;
+        XamlEdit.XamlElement? source = null;
+        try { source = _lastSource?.FindElement(node.Line, node.Column); } catch (XamlEdit.XamlEditException) { }
+        return Properties.For(element, source);
+    }
+
+    private static ElementNode? Find(ElementNode n, string id) => n.Id == id ? n : n.Children.Select(c => Find(c, id)).FirstOrDefault(x => x is not null);
+
+    private static XamlEdit.XamlDocument? TryParse(string text)
+    {
+        try { return XamlEdit.XamlDocument.Parse(text); } catch (XamlEdit.XamlEditException) { return null; }
+    }
+
+    /// <summary>The root node (for a Window: the window itself, covering the client area) and the tagged elements below it.</summary>
+    private ElementNode BuildTree(FrameworkElement root, UIElement surface, XamlPreprocessor.Result pre,
+        Dictionary<ElementNode, UIElement> byNode, XamlEdit.XamlDocument? source, out Dictionary<string, UIElement> elements)
+    {
+        _byNode = byNode;
         var children = Collect(surface, surface, pre, "0");
         var node = Node(root, surface, pre, "0", children)
                    ?? new ElementNode("0", null, root.GetType().Name, 1, 1, 0, 0, R(surface.RenderSize.Width), R(surface.RenderSize.Height), children);
-        return Renumber(node, "0");
+        byNode.TryAdd(node, root);
+        var map = new Dictionary<string, UIElement>();
+        var result = Renumber(node, "0", byNode, map, source);
+        elements = map;
+        _byNode = null;
+        return result;
     }
 
-    /// <summary>Id = child-index path from the root ("0,2,1"), as in DDP; stable within one generation.</summary>
-    private static ElementNode Renumber(ElementNode n, string id) =>
-        n with { Id = id, Children = [.. n.Children.Select((c, i) => Renumber(c, $"{id},{i}"))] };
+    /// <summary>Id = child-index path from the root ("0,2,1"), as in DDP; stable within one generation. Adds end positions.</summary>
+    private static ElementNode Renumber(ElementNode n, string id, Dictionary<ElementNode, UIElement> byNode, Dictionary<string, UIElement> map, XamlEdit.XamlDocument? source)
+    {
+        if (byNode.TryGetValue(n, out var e)) map[id] = e;
+        var (endLine, endColumn) = (0, 0);
+        if (source is not null)
+        {
+            try { (endLine, endColumn) = source.Position(source.FindElement(n.Line, n.Column).End); } catch (XamlEdit.XamlEditException) { }
+        }
+        return n with { Id = id, EndLine = endLine, EndColumn = endColumn, Children = [.. n.Children.Select((c, i) => Renumber(c, $"{id},{i}", byNode, map, source))] };
+    }
+
+    [ThreadStatic] private static Dictionary<ElementNode, UIElement>? _byNode;
 
     /// <summary>Tagged elements below <paramref name="visual"/>; untagged visuals (template parts) are passed through.</summary>
     private static ElementNode[] Collect(DependencyObject visual, UIElement surface, XamlPreprocessor.Result pre, string path)
@@ -229,8 +269,10 @@ public sealed class DesignSession
         var bounds = e == surface || e is Window || !surface.IsAncestorOf(e)
             ? new Rect(surface.RenderSize)
             : e.TransformToAncestor(surface).TransformBounds(new Rect(e.RenderSize));
-        return new ElementNode(id, (e as FrameworkElement)?.Name is { Length: > 0 } n ? n : null, e.GetType().Name, pos.Line, pos.Column,
+        var node = new ElementNode(id, (e as FrameworkElement)?.Name is { Length: > 0 } n ? n : null, e.GetType().Name, pos.Line, pos.Column,
             R(bounds.X), R(bounds.Y), R(bounds.Width), R(bounds.Height), children);
+        _byNode?.TryAdd(node, e);
+        return node;
     }
 
     private static double R(double v) => Math.Round(v, 2);

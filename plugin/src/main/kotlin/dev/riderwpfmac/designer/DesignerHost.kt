@@ -47,6 +47,16 @@ class DesignerHost(
 
     @Synchronized fun ping(): Boolean = runCatching { call("ping", null) }.isSuccess
 
+    /** A plain request on the running host (no replay); for queries and edits about the current document. */
+    @Synchronized fun invoke(method: String, params: JsonObject): JsonElement {
+        if (state == State.Disabled) throw HostDisabledException("The designer host is disabled after repeated crashes.")
+        return try {
+            call(method, params)
+        } catch (e: HostFailure) {
+            throw IllegalStateException(e.message, e)
+        }
+    }
+
     /** Leave the Disabled state, e.g. after the user fixed the document. */
     @Synchronized fun reset() {
         stop()

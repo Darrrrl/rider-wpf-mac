@@ -11,6 +11,9 @@
     <RootNamespace>Host</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\xaml-edit\XamlEdit\XamlEdit.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="..\WpfMac.Snap\Renderer.cs" Link="Renderer.cs" />
     <Compile Include="..\WpfMac.Snap\Png.cs" Link="Png.cs" />
   </ItemGroup>

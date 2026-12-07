@@ -36,3 +36,14 @@ Mark items `[x]` when done, and write problems underneath.
 - [ ] Edit `samples/Styles/App.xaml` (change the `Accent` color): the Styles preview updates.
 - [ ] A sample never built before (delete its `bin/librewpf`): opening its XAML starts a background build ("Building … with LibreWPF for the designer"), then the preview shows the project's controls.
 - [ ] The preview image looks sharp enough on a Retina display at 100% (it is rendered at 1x; see known limits).
+
+## M5: Click to edit
+
+- [ ] In the Layouts preview, click the "Two" button: a blue frame marks it, the editor caret jumps to its `<Button` line, the Properties tab lists Content = **Two** (bold, set in XAML) and Width = *Auto* (gray, effective value).
+- [ ] Move the editor caret into the `<TextBox …/>` line: the preview selection follows to the TextBox.
+- [ ] In Properties, change Content of that button to `Zwei`: only that attribute value changes in the editor, the preview updates. **Cmd+Z** in the editor undoes it in one step.
+- [ ] Set Width to `80` on a button that has no Width: `Width="80"` is appended to that tag only; clearing the value removes it again, leaving the file as before.
+- [ ] Pick HorizontalAlignment from its dropdown (e.g. Left): the attribute is written and the preview follows.
+- [ ] Mvvm: select the "Hello, World!" TextBlock: Text shows `{Binding Greeting}` as text.
+- [ ] Grid.Row/Grid.Column appear only for elements inside a Grid, DockPanel.Dock only inside a DockPanel.
+- [ ] Type in the editor and immediately edit a property: the panel says the preview is still updating instead of writing to the wrong place.

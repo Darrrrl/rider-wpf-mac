@@ -3,6 +3,8 @@ package dev.riderwpfmac.designer
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.PathManager
+import com.intellij.openapi.command.WriteCommandAction
+import com.google.gson.JsonObject
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.FileDocumentManager
@@ -26,7 +28,10 @@ class WpfDesignerService(private val project: Project) : Disposable {
     interface View {
         fun showResult(file: VirtualFile, result: PreviewResult)
         fun showMessage(message: String)
+        fun showProperties(node: TreeNode, properties: List<PropertyRow>)
     }
+
+    data class PropertyRow(val name: String, val category: String, val xamlValue: String?, val value: String?, val kind: String, val choices: List<String>?)
 
     private class Session(val host: DesignerHost, val controller: PreviewController)
 
@@ -34,6 +39,9 @@ class WpfDesignerService(private val project: Project) : Disposable {
     private val buildsStarted = ConcurrentHashMap.newKeySet<Path>()
 
     @Volatile var view: View? = null
+    /** The result currently on screen; edits are only applied to the text it was rendered from. */
+    @Volatile var shown: PreviewResult? = null
+        private set
     @Volatile var currentFile: VirtualFile? = null
         private set
     var designSize: Pair<Int, Int>? = null
@@ -65,6 +73,7 @@ class WpfDesignerService(private val project: Project) : Disposable {
         return PreviewInput(
             primaryFileName = csproj.parent.relativize(file.toNioPath()).toString(),
             text = text,
+            stamp = FileDocumentManager.getInstance().getDocument(file)!!.modificationStamp,
             appXaml = appXaml(csproj),
             assemblyPath = dll.takeIf { Files.exists(it) }?.toString(),
             designWidth = designSize?.first,
@@ -106,8 +115,59 @@ class WpfDesignerService(private val project: Project) : Disposable {
         }, stderrLog = log)
         Session(host, PreviewController(host) { result ->
             val file = currentFile ?: return@PreviewController
-            ApplicationManager.getApplication().invokeLater({ view?.showResult(file, result) }, project.disposed)
+            ApplicationManager.getApplication().invokeLater({
+                shown = result
+                view?.showResult(file, result)
+            }, project.disposed)
         })
+    }
+
+    private fun currentSession(): Session? = currentFile?.let { WpfMac.findWpfProjectFor(it.toNioPath()) }?.let { sessions[it] }
+
+    /** Loads the Properties panel for [node] in the background. */
+    fun loadProperties(node: TreeNode) {
+        val session = currentSession() ?: return
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val rows = runCatching {
+                session.host.invoke("design/properties", JsonObject().apply { addProperty("id", node.id) }).asJsonArray.map {
+                    val o = it.asJsonObject
+                    fun str(k: String) = o.get(k)?.takeIf { e -> !e.isJsonNull }?.asString
+                    PropertyRow(str("name")!!, str("category")!!, str("xamlValue"), str("value"), str("kind")!!,
+                        o.get("choices")?.takeIf { c -> c.isJsonArray }?.asJsonArray?.map { c -> c.asString })
+                }
+            }.getOrElse { emptyList() }
+            ApplicationManager.getApplication().invokeLater({ view?.showProperties(node, rows) }, project.disposed)
+        }
+    }
+
+    /**
+     * Sets ([value]) or removes (null) a XAML attribute of [node]: xaml-edit in the host computes the minimal edit, which is
+     * applied to the editor document as one undoable command.
+     */
+    fun setProperty(node: TreeNode, name: String, value: String?) {
+        val file = currentFile ?: return
+        val document = FileDocumentManager.getInstance().getDocument(file) ?: return
+        val session = currentSession() ?: return
+        if (shown?.input?.stamp != document.modificationStamp) {
+            view?.showMessage("The preview is still updating; try the change again in a moment.")
+            return
+        }
+        val text = document.text
+        val stamp = document.modificationStamp
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val params = JsonObject().apply {
+                addProperty("text", text); addProperty("line", node.line); addProperty("column", node.column)
+                addProperty("name", name); addProperty("value", value)
+            }
+            val edits = runCatching { TextEdits.parse(session.host.invoke("edit/set-attribute", params).asJsonObject.getAsJsonArray("edits")) }
+                .getOrElse { e -> view?.showMessage("Could not change $name: ${e.message}"); return@executeOnPooledThread }
+            ApplicationManager.getApplication().invokeLater({
+                if (document.modificationStamp != stamp) return@invokeLater view?.showMessage("The document changed meanwhile; the edit was not applied.") ?: Unit
+                WriteCommandAction.runWriteCommandAction(project, "Set $name", "WpfDesigner", {
+                    edits.forEach { document.replaceString(it.offset, it.offset + it.length, it.text) }
+                })
+            }, project.disposed)
+        }
     }
 
     override fun dispose() {
