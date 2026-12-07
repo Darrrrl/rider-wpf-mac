@@ -48,7 +48,7 @@ for _ in $(seq 1 120); do
 done
 sleep 10 # let extensions initialize so their errors reach the log
 grep -m1 "Loaded custom plugins" "$LOG/idea.log" | tee "$SANDBOX/loaded.txt"
-grep -q "WPF on Mac (0\.1\.1)" "$SANDBOX/loaded.txt" || { echo "FAIL: plugin not loaded"; tail -50 "$LOG/idea.log"; exit 1; }
+grep -qE "WPF on Mac \((dev\.riderwpfmac, )?0\.1\.1\)" "$SANDBOX/loaded.txt" || { echo "FAIL: plugin not loaded"; tail -50 "$LOG/idea.log"; exit 1; }
 if grep -E "ERROR|PluginException" "$LOG/idea.log" | grep -i -E "riderwpfmac|WPF on Mac"; then
   echo "FAIL: plugin errors in idea.log"; exit 1
 fi
