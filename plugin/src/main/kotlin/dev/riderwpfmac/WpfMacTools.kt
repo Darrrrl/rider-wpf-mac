@@ -33,7 +33,7 @@ object WpfMacTools {
         val cmd = GeneralCommandLine(dotnet, cli.toString(), "build", csproj.toString())
             .withWorkDirectory(csproj.parent.toFile())
             .withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.CONSOLE)
-        // wpfmac calls `dotnet build`; GUI apps on macOS do not inherit the shell PATH.
+        // wpfmac calls `dotnet build`; IDEs started from a desktop launcher (macOS, Linux) do not inherit the shell PATH.
         File(dotnet).parent?.let { cmd.withEnvironment("PATH", it + File.pathSeparator + (cmd.parentEnvironment["PATH"] ?: "")) }
         val out = CapturingProcessHandler(cmd).runProcess(BUILD_TIMEOUT_MS)
         LOG.info("wpfmac build $csproj: exit ${out.exitCode}\n${out.stdout}\n${out.stderr}")

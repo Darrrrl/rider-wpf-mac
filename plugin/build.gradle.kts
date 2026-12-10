@@ -48,14 +48,20 @@ val publishWpfMac = tasks.register<Exec>("publishWpfMac") {
     commandLine("dotnet", "publish", "../host/WpfMac.Cli/WpfMac.Cli.csproj", "-c", "Release", "-o", out.get().asFile.path, "-nologo", "-v", "q")
 }
 
-// The designer host (host/Host, a LibreWPF app) ships under host/.
+// The designer host (host/Host, a LibreWPF app) ships under host/. LibreWPF copies the natives of one RID only, so
+// each platform gets its own zip: -PhostRid=linux-x64 builds the Linux one (cross-builds fine from a Mac).
+val hostRid = providers.gradleProperty("hostRid").orNull
 val buildDesignerHost = tasks.register<Exec>("buildDesignerHost") {
-    val out = layout.buildDirectory.dir("host")
+    val out = layout.buildDirectory.dir(if (hostRid == null) "host" else "host-$hostRid")
     inputs.dir("../host/Host").withPropertyName("host")
     inputs.dir("../host/WpfMac.Snap").withPropertyName("snap")
+    inputs.property("hostRid", hostRid ?: "")
     outputs.dir(out)
-    commandLine("dotnet", "build", "../host/Host/Host.csproj", "-c", "Release", "-o", out.get().asFile.path, "-nologo", "-v", "q")
+    commandLine(listOf("dotnet", "build", "../host/Host/Host.csproj", "-c", "Release", "-o", out.get().asFile.path, "-nologo", "-v", "q") +
+        (hostRid?.let { listOf("-r", it, "--self-contained", "false") } ?: emptyList()))
 }
+
+if (hostRid != null) tasks.buildPlugin { archiveClassifier.set(hostRid) }
 
 tasks.prepareSandbox {
     from(publishWpfMac) { into(intellijPlatform.projectName.map { "$it/wpfmac" }) }
